@@ -9,57 +9,102 @@ import Thumb from "@/components/views/Thumb";
 import { templates, type SideProject } from "@/lib/content";
 import Block, { SortArea, slugId, useListMove } from "@/components/edit/Block";
 
-/** /projects: a showcase of off-the-clock builds. One feature block per build. */
+function isFeatured(sp: SideProject) {
+  return Boolean(sp.problem || sp.did || sp.result || sp.forPerson);
+}
+
+/** /projects: apps built for friends (and me), plus other off-the-clock work. */
 export default function ProjectsView() {
   const { content: c } = useEdit();
   const move = useListMove(["sideProjects"]);
+  const featured = c.sideProjects
+    .map((sp, i) => ({ sp, i }))
+    .filter(({ sp }) => isFeatured(sp));
+  const other = c.sideProjects
+    .map((sp, i) => ({ sp, i }))
+    .filter(({ sp }) => !isFeatured(sp));
 
   return (
     <div className="mx-auto max-w-6xl px-5 pb-20 sm:px-8">
       <PageHeader at="projectsPage" />
 
-      <ol className="mt-4 grid gap-20 sm:gap-28">
-        <SortArea ids={c.sideProjects.map((_, i) => `s${i}`)} onMove={move}>
-          {c.sideProjects.map((sp, i) => (
-            <Block
-              key={i}
-              id={`side.${slugId(sp.title)}`}
-              sortKey={`s${i}`}
-              kind="item"
-              label="Build"
-              as="li"
-              domId={slugId(sp.title)}
-              className="relative scroll-mt-24"
-            >
-              <ItemTools
-                path={["sideProjects"]}
-                index={i}
-                length={c.sideProjects.length}
-                noun="build"
-                confirmRemove
-                className="right-0 -top-7"
-              />
-              {i === 0 ? (
+      {featured.length > 0 && (
+        <ol className="mt-4 grid gap-16 sm:gap-24">
+          <SortArea
+            ids={featured.map(({ i }) => `s${i}`)}
+            onMove={move}
+          >
+            {featured.map(({ sp, i }, n) => (
+              <Block
+                key={i}
+                id={`side.${slugId(sp.title)}`}
+                sortKey={`s${i}`}
+                kind="item"
+                label="Build"
+                as="li"
+                domId={slugId(sp.title)}
+                className="relative scroll-mt-24"
+              >
+                <ItemTools
+                  path={["sideProjects"]}
+                  index={i}
+                  length={c.sideProjects.length}
+                  noun="build"
+                  confirmRemove
+                  className="right-0 -top-7"
+                />
                 <Window
-                  title={`${sp.title.toLowerCase().replace(/[^a-z0-9]+/g, "")}.exe`}
+                  title={`${sp.title.toLowerCase().replace(/[^a-z0-9]+/g, "")}.app`}
                   className="win-open"
                   bodyClassName="p-5 sm:p-8"
                 >
-                  <Feature sp={sp} i={i} flip={false} framed />
+                  <Feature sp={sp} i={i} flip={n % 2 === 1} framed />
                 </Window>
-              ) : (
-                <Feature sp={sp} i={i} flip={i % 2 === 1} />
-              )}
-            </Block>
-          ))}
-        </SortArea>
-      </ol>
+              </Block>
+            ))}
+          </SortArea>
+        </ol>
+      )}
+
       <AddButton
         path={["sideProjects"]}
         make={() => ({ ...templates.sideProject, links: [], tags: [] })}
         label="Add build"
         className="mt-10"
       />
+
+      {other.length > 0 && (
+        <section className="mt-24 border-t border-line pt-14">
+          <h2 className="pixel text-5xl sm:text-6xl">Other work</h2>
+          <p className="mt-3 max-w-xl text-ink-soft">
+            Builds that still belong here, in a quieter row.
+          </p>
+          <ol className="mt-10 grid gap-16">
+            {other.map(({ sp, i }) => (
+              <Block
+                key={i}
+                id={`side.${slugId(sp.title)}`}
+                sortKey={`s${i}`}
+                kind="item"
+                label="Build"
+                as="li"
+                domId={slugId(sp.title)}
+                className="relative scroll-mt-24"
+              >
+                <ItemTools
+                  path={["sideProjects"]}
+                  index={i}
+                  length={c.sideProjects.length}
+                  noun="build"
+                  confirmRemove
+                  className="right-0 -top-7"
+                />
+                <Feature sp={sp} i={i} flip={false} compact />
+              </Block>
+            ))}
+          </ol>
+        </section>
+      )}
 
       <p className="mt-24 border-t border-line pt-6 text-center text-ink-soft">
         <Link href="/fun" className="ulink font-semibold text-ink">
@@ -77,19 +122,24 @@ function Feature({
   i,
   flip,
   framed,
+  compact,
 }: {
   sp: SideProject;
   i: number;
   flip: boolean;
   framed?: boolean;
+  compact?: boolean;
 }) {
   const { editing } = useEdit();
   const cta = sp.links?.[0];
   const tags = sp.tags ?? [];
+  const story = isFeatured(sp);
+  const titleClass = compact
+    ? "pixel mt-4 text-5xl sm:text-6xl"
+    : "pixel mt-4 text-6xl sm:text-7xl";
+
   return (
-    <div
-      className={`grid items-center gap-8 md:grid-cols-12 md:gap-12 ${framed ? "" : ""}`}
-    >
+    <div className="grid items-center gap-8 md:grid-cols-12 md:gap-12">
       <div className={`md:col-span-7 ${flip ? "md:order-2" : ""}`}>
         {sp.media?.src || editing ? (
           <Block
@@ -146,10 +196,15 @@ function Feature({
           id={`side.${slugId(sp.title)}.title`}
           label="Title"
           as="h2"
-          className="pixel mt-4 text-6xl sm:text-7xl"
+          className={titleClass}
         >
           <T path={["sideProjects", i, "title"]} />
         </Block>
+        {sp.forPerson && (
+          <p className="mt-2 font-mono text-sm text-ink-soft">
+            For <T path={["sideProjects", i, "forPerson"]} />
+          </p>
+        )}
         <Block
           id={`side.${slugId(sp.title)}.line`}
           label="Pitch"
@@ -158,7 +213,41 @@ function Feature({
         >
           <T path={["sideProjects", i, "line"]} multiline />
         </Block>
-        {(sp.points?.length || editing) && (
+        {story && (
+          <dl className="mt-5 grid max-w-md gap-4 text-sm leading-relaxed sm:text-[0.95rem]">
+            {(sp.problem || editing) && (
+              <div>
+                <dt className="font-mono text-[0.7rem] uppercase tracking-wide text-ink-soft">
+                  The pain
+                </dt>
+                <dd className="mt-1 text-ink">
+                  <T path={["sideProjects", i, "problem"]} multiline />
+                </dd>
+              </div>
+            )}
+            {(sp.did || editing) && (
+              <div>
+                <dt className="font-mono text-[0.7rem] uppercase tracking-wide text-ink-soft">
+                  What I built
+                </dt>
+                <dd className="mt-1 text-ink">
+                  <T path={["sideProjects", i, "did"]} multiline />
+                </dd>
+              </div>
+            )}
+            {(sp.result || editing) && (
+              <div>
+                <dt className="font-mono text-[0.7rem] uppercase tracking-wide text-ink-soft">
+                  The result
+                </dt>
+                <dd className="mt-1 text-ink">
+                  <T path={["sideProjects", i, "result"]} multiline />
+                </dd>
+              </div>
+            )}
+          </dl>
+        )}
+        {!story && (sp.points?.length || editing) && (
           <ul className="mt-4 grid max-w-md gap-1.5 text-ink-soft">
             {sp.points?.slice(0, 2).map((_, k) => (
               <li key={k} className="relative flex gap-2.5">
@@ -254,7 +343,9 @@ function Placeholder({ title, tag }: { title: string; tag?: string }) {
           <p className="pixel text-4xl sm:text-5xl">{title}</p>
           {tag && (
             <p className="mt-1 font-mono text-xs text-ink-soft">
-              🔒 {tag.toLowerCase()} build, screenshots stay private
+              {tag.toLowerCase().includes("progress")
+                ? "Still being built — no public link yet"
+                : "Private build, screenshots stay off this page"}
             </p>
           )}
         </div>

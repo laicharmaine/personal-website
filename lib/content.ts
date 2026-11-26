@@ -192,6 +192,11 @@ const projects: Project[] = [
 export type SideProject = {
   title: string;
   line: string;
+  /** Who the app is for, e.g. "Sabrina" or "me". */
+  forPerson?: string;
+  problem?: string;
+  did?: string;
+  result?: string;
   links?: Link[];
   note?: string;
   /** 1–2 short "what I built / result" lines. */

@@ -3,6 +3,10 @@ import { head, list, put } from "@vercel/blob";
 import { revalidateTag, unstable_cache } from "next/cache";
 import { defaultContent, type SiteContent } from "./content";
 import { sanitizeContent } from "./content-schema";
+import {
+  applyFriendsProjectsPreview,
+  isFriendsProjectsPreview,
+} from "./preview-projects-friends";
 
 /**
  * Live content lives in Vercel Blob as immutable, timestamped JSON files:
@@ -44,15 +48,15 @@ async function readJson(url: string) {
 }
 
 async function readLatest(): Promise<SiteContent> {
-  if (!blobConfigured()) return defaultContent;
+  if (!blobConfigured()) return applyFriendsProjectsPreview(defaultContent);
   try {
     const { blobs } = await list({ prefix: PREFIX, limit: 1 });
-    if (blobs.length === 0) return defaultContent;
+    if (blobs.length === 0) return applyFriendsProjectsPreview(defaultContent);
     const data = await readJson(blobs[0].url);
-    return sanitizeContent(data?.content ?? data);
+    return applyFriendsProjectsPreview(sanitizeContent(data?.content ?? data));
   } catch (err) {
     console.error("[content] falling back to defaults:", err);
-    return defaultContent;
+    return applyFriendsProjectsPreview(defaultContent);
   }
 }
 
@@ -66,6 +70,11 @@ export async function saveContent(
   raw: unknown,
   note: Note = "edit",
 ): Promise<SiteContent> {
+  if (isFriendsProjectsPreview()) {
+    throw new Error(
+      "This preview overlays projects copy in code. Refusing to write shared Blob, which production also reads.",
+    );
+  }
   if (!blobConfigured()) throw new Error("Blob storage is not configured");
   const content = sanitizeContent(raw);
   const body = JSON.stringify({
