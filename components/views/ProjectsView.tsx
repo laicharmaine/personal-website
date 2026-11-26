@@ -336,46 +336,10 @@ function Feature({
           id={`side.${slugId(sp.title)}.line`}
           label="Pitch"
           as="p"
-          className={`mt-2 max-w-md ${tight ? "text-base sm:text-lg" : "text-lg"}`}
+          className={`mt-2 max-w-md leading-relaxed ${tight ? "text-base sm:text-lg" : "text-lg"}`}
         >
           <T path={["sideProjects", i, "line"]} multiline />
         </Block>
-        {story && (
-          <dl
-            className={`mt-4 grid max-w-md text-sm leading-relaxed sm:text-[0.95rem] ${tight ? "gap-3 sm:mt-5 sm:gap-4" : "gap-4"}`}
-          >
-            {(sp.problem || editing) && (
-              <div>
-                <dt className="font-mono text-[0.7rem] uppercase tracking-wide text-ink-soft">
-                  The pain
-                </dt>
-                <dd className="mt-1 text-ink">
-                  <T path={["sideProjects", i, "problem"]} multiline />
-                </dd>
-              </div>
-            )}
-            {(sp.did || editing) && (
-              <div>
-                <dt className="font-mono text-[0.7rem] uppercase tracking-wide text-ink-soft">
-                  What I built
-                </dt>
-                <dd className="mt-1 text-ink">
-                  <T path={["sideProjects", i, "did"]} multiline />
-                </dd>
-              </div>
-            )}
-            {(sp.result || editing) && (
-              <div>
-                <dt className="font-mono text-[0.7rem] uppercase tracking-wide text-ink-soft">
-                  The result
-                </dt>
-                <dd className="mt-1 text-ink">
-                  <T path={["sideProjects", i, "result"]} multiline />
-                </dd>
-              </div>
-            )}
-          </dl>
-        )}
         {!story && (sp.points?.length || editing) && (
           <ul className="mt-4 grid max-w-md gap-1.5 text-ink-soft">
             {sp.points?.slice(0, 2).map((_, k) => (
