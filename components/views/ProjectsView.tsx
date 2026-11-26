@@ -1,5 +1,12 @@
 "use client";
 
+import {
+  useCallback,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+} from "react";
 import Link from "next/link";
 import PageHeader from "@/components/PageHeader";
 import Window from "@/components/Window";
@@ -7,16 +14,30 @@ import { AddButton, Href, ItemTools, T } from "@/components/edit/Editable";
 import { useEdit } from "@/components/edit/EditProvider";
 import Thumb from "@/components/views/Thumb";
 import { templates, type SideProject } from "@/lib/content";
-import Block, { SortArea, slugId, useListMove } from "@/components/edit/Block";
+import Block, { slugId } from "@/components/edit/Block";
 
 function isFeatured(sp: SideProject) {
   return Boolean(sp.problem || sp.did || sp.result || sp.forPerson);
 }
 
+/** Accent-safe slug so "Sabrina à Paris" becomes sabrina-a-paris in the hash. */
+function tabSlug(title: string) {
+  return (
+    title
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "")
+      .slice(0, 40) || "x"
+  );
+}
+
+const OTHER_ID = "other-work";
+
 /** /projects: apps built for friends (and me), plus other off-the-clock work. */
 export default function ProjectsView() {
-  const { content: c } = useEdit();
-  const move = useListMove(["sideProjects"]);
+  const { content: c, editing } = useEdit();
   const featured = c.sideProjects
     .map((sp, i) => ({ sp, i }))
     .filter(({ sp }) => isFeatured(sp));
@@ -24,27 +45,123 @@ export default function ProjectsView() {
     .map((sp, i) => ({ sp, i }))
     .filter(({ sp }) => !isFeatured(sp));
 
+  const tabs = [
+    ...featured.map(({ sp }) => ({
+      id: tabSlug(sp.title),
+      label: sp.title,
+    })),
+    ...(other.length > 0 ? [{ id: OTHER_ID, label: "Other work" }] : []),
+  ];
+  const defaultId = tabs[0]?.id ?? OTHER_ID;
+
+  const [selected, setSelected] = useState(defaultId);
+  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
+
+  const selectTab = useCallback(
+    (id: string, opts?: { focus?: boolean; writeHash?: boolean }) => {
+      if (!tabs.some((t) => t.id === id)) return;
+      setSelected(id);
+      if (opts?.writeHash !== false && typeof window !== "undefined") {
+        const next = `${window.location.pathname}${window.location.search}#${id}`;
+        window.history.replaceState(null, "", next);
+      }
+      if (opts?.focus) {
+        const i = tabs.findIndex((t) => t.id === id);
+        tabRefs.current[i]?.focus();
+        tabRefs.current[i]?.scrollIntoView({
+          block: "nearest",
+          inline: "nearest",
+        });
+      }
+    },
+    // tabs is derived from content; stringify ids so the callback is stable enough
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [tabs.map((t) => t.id).join("|")],
+  );
+
+  useLayoutEffect(() => {
+    if (tabs.length === 0) return;
+    const applyHash = () => {
+      const hash = window.location.hash.replace(/^#/, "");
+      if (hash && tabs.some((t) => t.id === hash)) setSelected(hash);
+    };
+    applyHash();
+    window.addEventListener("hashchange", applyHash);
+    return () => window.removeEventListener("hashchange", applyHash);
+  }, [tabs.map((t) => t.id).join("|")]);
+
+  const onTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    if (tabs.length === 0) return;
+    let next = -1;
+    if (event.key === "ArrowRight" || event.key === "ArrowDown") {
+      next = (index + 1) % tabs.length;
+    } else if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
+      next = (index - 1 + tabs.length) % tabs.length;
+    } else if (event.key === "Home") {
+      next = 0;
+    } else if (event.key === "End") {
+      next = tabs.length - 1;
+    }
+    if (next < 0) return;
+    event.preventDefault();
+    selectTab(tabs[next].id, { focus: true });
+  };
+
   return (
     <div className="mx-auto max-w-6xl px-5 pb-20 sm:px-8">
       <PageHeader at="projectsPage" />
 
-      {featured.length > 0 && (
-        <ol className="mt-4 grid gap-16 sm:gap-24">
-          <SortArea
-            ids={featured.map(({ i }) => `s${i}`)}
-            onMove={move}
+      {tabs.length > 0 && (
+        <div
+          className="project-tabs-bar sticky top-16 z-40 -mx-5 mb-5 border-b border-line bg-desk/90 px-5 backdrop-blur-md sm:-mx-8 sm:px-8"
+        >
+          <div
+            role="tablist"
+            aria-label="Projects"
+            className="project-tabs"
           >
-            {featured.map(({ sp, i }, n) => (
-              <Block
-                key={i}
-                id={`side.${slugId(sp.title)}`}
-                sortKey={`s${i}`}
-                kind="item"
-                label="Build"
-                as="li"
-                domId={slugId(sp.title)}
-                className="relative scroll-mt-24"
-              >
+            {tabs.map((tab, i) => {
+              const on = tab.id === selected;
+              return (
+                <button
+                  key={tab.id}
+                  ref={(el) => {
+                    tabRefs.current[i] = el;
+                  }}
+                  type="button"
+                  role="tab"
+                  id={`project-tab-${tab.id}`}
+                  aria-selected={on}
+                  aria-controls={`project-panel-${tab.id}`}
+                  tabIndex={on ? 0 : -1}
+                  className="project-tab"
+                  onClick={() => selectTab(tab.id)}
+                  onKeyDown={(e) => onTabKeyDown(e, i)}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Stack every panel in one grid cell so the stage stays the height of the tallest card. */}
+      <div className="grid grid-cols-1 grid-rows-1">
+        {featured.map(({ sp, i }) => {
+          const id = tabSlug(sp.title);
+          const on = id === selected;
+          return (
+            <div
+              key={id}
+              role="tabpanel"
+              id={`project-panel-${id}`}
+              aria-labelledby={`project-tab-${id}`}
+              aria-hidden={!on}
+              inert={!on ? true : undefined}
+              className={`col-start-1 row-start-1 ${on ? "relative" : "invisible pointer-events-none"}`}
+            >
+              <div className="relative">
                 <ItemTools
                   path={["sideProjects"]}
                   index={i}
@@ -56,57 +173,59 @@ export default function ProjectsView() {
                 <Window
                   title={`${sp.title.toLowerCase().replace(/[^a-z0-9]+/g, "")}.app`}
                   className="win-open"
-                  bodyClassName="p-5 sm:p-8"
+                  bodyClassName="p-4 sm:p-8"
                 >
-                  <Feature sp={sp} i={i} flip={n % 2 === 1} framed />
+                  <Feature sp={sp} i={i} flip={false} framed tight />
                 </Window>
-              </Block>
-            ))}
-          </SortArea>
-        </ol>
+              </div>
+            </div>
+          );
+        })}
+
+        {other.length > 0 && (
+          <div
+            role="tabpanel"
+            id={`project-panel-${OTHER_ID}`}
+            aria-labelledby={`project-tab-${OTHER_ID}`}
+            aria-hidden={selected !== OTHER_ID}
+            inert={selected !== OTHER_ID ? true : undefined}
+            className={`col-start-1 row-start-1 ${selected === OTHER_ID ? "relative" : "invisible pointer-events-none"}`}
+          >
+            <div>
+              <h2 className="pixel text-5xl sm:text-6xl">Other work</h2>
+              <p className="mt-3 max-w-xl text-ink-soft">
+                Builds that still belong here, in a quieter row.
+              </p>
+              <ol className="mt-8 grid gap-10">
+                {other.map(({ sp, i }) => (
+                  <li key={i} className="relative">
+                    <ItemTools
+                      path={["sideProjects"]}
+                      index={i}
+                      length={c.sideProjects.length}
+                      noun="build"
+                      confirmRemove
+                      className="right-0 -top-7"
+                    />
+                    <Feature sp={sp} i={i} flip={false} compact tight />
+                  </li>
+                ))}
+              </ol>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {editing && (
+        <AddButton
+          path={["sideProjects"]}
+          make={() => ({ ...templates.sideProject, links: [], tags: [] })}
+          label="Add build"
+          className="mt-10"
+        />
       )}
 
-      <AddButton
-        path={["sideProjects"]}
-        make={() => ({ ...templates.sideProject, links: [], tags: [] })}
-        label="Add build"
-        className="mt-10"
-      />
-
-      {other.length > 0 && (
-        <section className="mt-24 border-t border-line pt-14">
-          <h2 className="pixel text-5xl sm:text-6xl">Other work</h2>
-          <p className="mt-3 max-w-xl text-ink-soft">
-            Builds that still belong here, in a quieter row.
-          </p>
-          <ol className="mt-10 grid gap-16">
-            {other.map(({ sp, i }) => (
-              <Block
-                key={i}
-                id={`side.${slugId(sp.title)}`}
-                sortKey={`s${i}`}
-                kind="item"
-                label="Build"
-                as="li"
-                domId={slugId(sp.title)}
-                className="relative scroll-mt-24"
-              >
-                <ItemTools
-                  path={["sideProjects"]}
-                  index={i}
-                  length={c.sideProjects.length}
-                  noun="build"
-                  confirmRemove
-                  className="right-0 -top-7"
-                />
-                <Feature sp={sp} i={i} flip={false} compact />
-              </Block>
-            ))}
-          </ol>
-        </section>
-      )}
-
-      <p className="mt-24 border-t border-line pt-6 text-center text-ink-soft">
+      <p className="mt-16 border-t border-line pt-6 text-center text-ink-soft sm:mt-20">
         <Link href="/fun" className="ulink font-semibold text-ink">
           <T path={["projectsPage", "offTitle"]} />
         </Link>
@@ -123,30 +242,36 @@ function Feature({
   flip,
   framed,
   compact,
+  tight,
 }: {
   sp: SideProject;
   i: number;
   flip: boolean;
   framed?: boolean;
   compact?: boolean;
+  tight?: boolean;
 }) {
   const { editing } = useEdit();
   const cta = sp.links?.[0];
   const tags = sp.tags ?? [];
   const story = isFeatured(sp);
   const titleClass = compact
-    ? "pixel mt-4 text-5xl sm:text-6xl"
-    : "pixel mt-4 text-6xl sm:text-7xl";
+    ? "pixel mt-3 text-4xl sm:mt-4 sm:text-6xl"
+    : tight
+      ? "pixel mt-3 text-[2.75rem] leading-none sm:mt-4 sm:text-7xl"
+      : "pixel mt-4 text-6xl sm:text-7xl";
 
   return (
-    <div className="grid items-center gap-8 md:grid-cols-12 md:gap-12">
+    <div
+      className={`grid items-center md:grid-cols-12 ${tight ? "gap-5 md:gap-10" : "gap-8 md:gap-12"}`}
+    >
       <div className={`md:col-span-7 ${flip ? "md:order-2" : ""}`}>
         {sp.media?.src || editing ? (
           <Block
             id={`side.${slugId(sp.title)}.media`}
             kind="image"
             label="Picture"
-            className="block w-full"
+            className={`block w-full ${tight ? "max-md:mx-auto max-md:max-h-[36vh] max-md:max-w-sm [&>*]:max-h-[36vh]" : ""}`}
           >
             <Thumb
               m={sp.media}
@@ -157,7 +282,9 @@ function Feature({
             />
           </Block>
         ) : (
-          <Placeholder title={sp.title} tag={tags[0]} />
+          <div className={tight ? "max-md:mx-auto max-md:max-w-sm" : ""}>
+            <Placeholder title={sp.title} tag={tags[0]} compact={tight} />
+          </div>
         )}
       </div>
 
@@ -201,7 +328,7 @@ function Feature({
           <T path={["sideProjects", i, "title"]} />
         </Block>
         {sp.forPerson && (
-          <p className="mt-2 font-mono text-sm text-ink-soft">
+          <p className="mt-1.5 font-mono text-sm text-ink-soft sm:mt-2">
             For <T path={["sideProjects", i, "forPerson"]} />
           </p>
         )}
@@ -209,12 +336,14 @@ function Feature({
           id={`side.${slugId(sp.title)}.line`}
           label="Pitch"
           as="p"
-          className="mt-2 max-w-md text-lg"
+          className={`mt-2 max-w-md ${tight ? "text-base sm:text-lg" : "text-lg"}`}
         >
           <T path={["sideProjects", i, "line"]} multiline />
         </Block>
         {story && (
-          <dl className="mt-5 grid max-w-md gap-4 text-sm leading-relaxed sm:text-[0.95rem]">
+          <dl
+            className={`mt-4 grid max-w-md text-sm leading-relaxed sm:text-[0.95rem] ${tight ? "gap-3 sm:mt-5 sm:gap-4" : "gap-4"}`}
+          >
             {(sp.problem || editing) && (
               <div>
                 <dt className="font-mono text-[0.7rem] uppercase tracking-wide text-ink-soft">
@@ -278,7 +407,7 @@ function Feature({
           </ul>
         )}
         {cta ? (
-          <p className="relative mt-7">
+          <p className={`relative ${tight ? "mt-5 sm:mt-7" : "mt-7"}`}>
             <a
               href={cta.href}
               target="_blank"
@@ -308,7 +437,15 @@ function Feature({
 }
 
 /** For builds without a screenshot (e.g. private tools): a calm framed card. */
-function Placeholder({ title, tag }: { title: string; tag?: string }) {
+function Placeholder({
+  title,
+  tag,
+  compact,
+}: {
+  title: string;
+  tag?: string;
+  compact?: boolean;
+}) {
   return (
     <div className="thumb-win overflow-hidden rounded-[6px] border border-ink bg-paper shadow-[3px_3px_0_var(--peri)]">
       <div
@@ -321,7 +458,9 @@ function Placeholder({ title, tag }: { title: string; tag?: string }) {
           {title.toLowerCase().replace(/[^a-z0-9]+/g, "")}.app
         </span>
       </div>
-      <div className="relative grid aspect-[16/10] grid-cols-[5.5rem_1fr] gap-3 bg-desk/40 p-4 sm:grid-cols-[7rem_1fr] sm:p-6">
+      <div
+        className={`relative grid grid-cols-[5.5rem_1fr] gap-3 bg-desk/40 p-4 sm:grid-cols-[7rem_1fr] sm:p-6 ${compact ? "aspect-[16/10] max-md:aspect-[16/9]" : "aspect-[16/10]"}`}
+      >
         <div aria-hidden className="grid content-start gap-2">
           {[70, 55, 80, 45, 60].map((w, k) => (
             <span

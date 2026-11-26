@@ -505,6 +505,66 @@ body {
     color: var(--cta-ink);
     box-shadow: 0 0 0 1.5px var(--ink);
   }
+
+  /* /projects tab strip: token colors so cherry/lilac/cobalt + light/dark all work */
+  .project-tabs {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 0.35rem;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+    padding: 0.3rem 0.15rem 0.45rem;
+  }
+  .project-tabs::-webkit-scrollbar {
+    height: 4px;
+  }
+  .project-tabs::-webkit-scrollbar-thumb {
+    background: var(--line);
+    border-radius: 99px;
+  }
+  @media (min-width: 768px) {
+    .project-tabs {
+      flex-wrap: wrap;
+      overflow: visible;
+      scroll-snap-type: none;
+      padding-bottom: 0.3rem;
+    }
+  }
+  .project-tab {
+    flex: none;
+    scroll-snap-align: start;
+    border: 1.5px solid var(--ink);
+    border-radius: 999px;
+    background: var(--paper);
+    color: var(--ink);
+    font-weight: 600;
+    font-size: 0.875rem;
+    line-height: 1.2;
+    padding: 0.45rem 0.9rem;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .project-tab:hover {
+    background: var(--hover);
+  }
+  .project-tab[aria-selected="true"] {
+    background: var(--cta);
+    color: var(--cta-ink);
+    box-shadow: 0 0 0 1.5px var(--ink);
+  }
+  .project-tab[aria-selected="true"]:hover {
+    background: var(--cta);
+  }
+  .project-tab:focus {
+    outline: none;
+  }
+  .project-tab:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
 }
 
 
