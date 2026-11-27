@@ -506,7 +506,31 @@ body {
     box-shadow: 0 0 0 1.5px var(--ink);
   }
 
-  /* /projects tab strip: token colors so cherry/lilac/cobalt + light/dark all work */
+  /* /projects: mobile pill strip, desktop side list. Token colors for every scheme. */
+  .projects-nav-label,
+  .project-tab-thumb,
+  .project-tab-sub,
+  .project-tab-mark {
+    display: none;
+  }
+  .projects-nav {
+    position: sticky;
+    top: 4rem;
+    z-index: 40;
+    margin: 0 -1.25rem 1.25rem;
+    border-bottom: 1px solid var(--line);
+    background: color-mix(in srgb, var(--desk) 90%, transparent);
+    padding: 0 1.25rem;
+    backdrop-filter: blur(12px);
+  }
+  @media (min-width: 640px) {
+    .projects-nav {
+      margin-left: -2rem;
+      margin-right: -2rem;
+      padding-left: 2rem;
+      padding-right: 2rem;
+    }
+  }
   .project-tabs {
     display: flex;
     flex-wrap: nowrap;
@@ -525,16 +549,10 @@ body {
     background: var(--line);
     border-radius: 99px;
   }
-  @media (min-width: 768px) {
-    .project-tabs {
-      flex-wrap: wrap;
-      overflow: visible;
-      scroll-snap-type: none;
-      padding-bottom: 0.3rem;
-    }
-  }
   .project-tab {
+    display: inline-flex;
     flex: none;
+    align-items: center;
     scroll-snap-align: start;
     border: 1.5px solid var(--ink);
     border-radius: 999px;
@@ -564,6 +582,194 @@ body {
   .project-tab:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 3px;
+  }
+  .project-tab-label {
+    min-width: 0;
+  }
+
+  .project-feature {
+    display: grid;
+    gap: 0.9rem 1.75rem;
+    grid-template-areas:
+      "media"
+      "meta"
+      "title"
+      "copy";
+  }
+  .project-feature-media { grid-area: media; }
+  .project-feature-meta { grid-area: meta; }
+  .project-feature-title { grid-area: title; }
+  .project-feature-copy { grid-area: copy; }
+  .project-feature-copy {
+    display: flex;
+    flex-direction: column;
+  }
+  .project-feature-cta {
+    margin-top: 1.15rem;
+  }
+
+  /* Desktop: vertical side list + richer card in the remaining column. */
+  @media (min-width: 800px) {
+    .projects-shell {
+      display: grid;
+      grid-template-columns: 15.5rem minmax(0, 1fr);
+      gap: 1.75rem;
+      align-items: start;
+    }
+    .projects-nav {
+      position: sticky;
+      top: 5.5rem;
+      z-index: 30;
+      margin: 0;
+      border: 0;
+      background: transparent;
+      padding: 0;
+      backdrop-filter: none;
+    }
+    .projects-nav-label {
+      display: block;
+      margin-bottom: 0.55rem;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 500;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--ink-soft);
+    }
+    .project-tabs {
+      flex-direction: column;
+      flex-wrap: nowrap;
+      gap: 0.28rem;
+      overflow: visible;
+      scroll-snap-type: none;
+      padding: 0;
+    }
+    .project-tab {
+      display: grid;
+      grid-template-columns: 2.4rem minmax(0, 1fr) 0.85rem;
+      align-items: center;
+      gap: 0.55rem;
+      width: 100%;
+      border-radius: 8px;
+      border-color: transparent;
+      background: transparent;
+      box-shadow: none;
+      padding: 0.42rem 0.5rem 0.42rem 0.42rem;
+      white-space: normal;
+      text-align: left;
+      font-size: 0.9rem;
+      line-height: 1.15;
+    }
+    .project-tab:hover {
+      border-color: var(--line);
+      background: var(--hover);
+    }
+    .project-tab[aria-selected="true"] {
+      border-color: var(--ink);
+      background: var(--cta);
+      color: var(--cta-ink);
+      box-shadow: 2px 2px 0 var(--ink);
+    }
+    .project-tab[aria-selected="true"]:hover {
+      background: var(--cta);
+    }
+    .project-tab-thumb,
+    .project-tab-sub,
+    .project-tab-mark {
+      display: block;
+    }
+    .project-tab-thumb {
+      width: 2.4rem;
+      height: 2.4rem;
+      overflow: hidden;
+      border: 1.5px solid var(--ink);
+      border-radius: 5px;
+      background: var(--paper);
+    }
+    .project-tab-thumb img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .project-tab-mono {
+      display: grid;
+      width: 100%;
+      height: 100%;
+      place-items: center;
+      background: var(--peri, var(--desk));
+      font-family: var(--font-pixel), var(--font-mono), monospace;
+      font-size: 1.15rem;
+      line-height: 1;
+      color: var(--ink);
+    }
+    .project-tab[aria-selected="true"] .project-tab-thumb {
+      border-color: var(--ink);
+      box-shadow: 0 0 0 1px var(--cta-ink);
+    }
+    .project-tab[aria-selected="true"] .project-tab-mono {
+      background: color-mix(in srgb, var(--cta-ink) 16%, var(--cta));
+      color: var(--cta-ink);
+    }
+    .project-tab-text {
+      display: flex;
+      min-width: 0;
+      flex-direction: column;
+      gap: 0.1rem;
+    }
+    .project-tab-label {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .project-tab-sub {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      font-weight: 400;
+      letter-spacing: 0.01em;
+      opacity: 0.78;
+    }
+    .project-tab-mark {
+      width: 0.85rem;
+      height: 0.75rem;
+      opacity: 0;
+      color: var(--cta-ink);
+    }
+    .project-tab[aria-selected="true"] .project-tab-mark {
+      opacity: 1;
+    }
+    .project-feature {
+      grid-template-areas:
+        "meta"
+        "title"
+        "media"
+        "copy";
+      gap: 0.85rem 1.75rem;
+    }
+    .project-feature-title {
+      margin-top: 0;
+    }
+  }
+
+  @media (min-width: 1080px) {
+    .project-feature {
+      grid-template-columns: 1.12fr 0.88fr;
+      grid-template-areas:
+        "meta meta"
+        "title title"
+        "media copy";
+      align-items: start;
+    }
+    .project-feature-copy {
+      min-height: 100%;
+    }
+    .project-feature-cta {
+      margin-top: auto;
+      padding-top: 1.35rem;
+    }
   }
 }
 
