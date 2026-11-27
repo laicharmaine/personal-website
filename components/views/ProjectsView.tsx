@@ -358,7 +358,7 @@ function Feature({
     : "pixel mt-0 text-[2.75rem] leading-none sm:text-6xl lg:text-7xl";
 
   const media = (
-    <div className={rich ? "project-feature-media max-md:mx-auto max-md:max-w-sm" : flip ? "md:order-2 md:col-span-7" : "md:col-span-7"}>
+    <div className={rich ? "project-feature-media" : flip ? "md:order-2 md:col-span-7" : "md:col-span-7"}>
       {sp.media?.src || editing ? (
         <Block
           id={`side.${slugId(sp.title)}.media`}

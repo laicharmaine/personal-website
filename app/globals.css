@@ -596,7 +596,7 @@ body {
       "title"
       "copy";
   }
-  .project-feature-media { grid-area: media; }
+  .project-feature-media { grid-area: media; min-width: 0; width: 100%; }
   .project-feature-meta { grid-area: meta; }
   .project-feature-title { grid-area: title; }
   .project-feature-copy { grid-area: copy; }
