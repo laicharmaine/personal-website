@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { DM_Mono, Hanken_Grotesk, Jersey_10 } from "next/font/google";
+import { Analytics } from "@vercel/analytics/next";
 import Nav from "@/components/Nav";
 import Footer from "@/components/Footer";
 import { defaultContent } from "@/lib/content";
@@ -103,6 +104,7 @@ export default async function RootLayout({
           <Footer />
           <Toolbar />
         </EditProvider>
+        <Analytics />
       </body>
     </html>
   );
